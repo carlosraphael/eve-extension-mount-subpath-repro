@@ -1,0 +1,36 @@
+{
+  "name": "eve-extension-mount-subpath-repro",
+  "version": "0.0.0",
+  "type": "module",
+  "imports": {
+    "#*": "./agent/*",
+    "#evals/*": "./evals/*"
+  },
+  "scripts": {
+    "build": "eve build",
+    "deploy": "eve deploy",
+    "dev": "eve dev",
+    "eval": "eve eval",
+    "start": "eve start",
+    "typecheck": "tsc",
+    "repro": "node repro.mjs"
+  },
+  "dependencies": {
+    "ai": "7.0.183",
+    "eve": "1.6.0",
+    "ext-a": "0.0.0",
+    "ext-b": "0.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.x",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": "26.x"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "private": true
+}
