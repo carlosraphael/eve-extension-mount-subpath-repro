@@ -4,6 +4,17 @@
 import { execFileSync, spawn } from "node:child_process";
 import { Client } from "eve/client";
 
+// eve start can keep running (and spinning) after SIGTERM once it has served a run: escalate to
+// SIGKILL, and kill every server group this script started when it exits, even on error or Ctrl-C.
+const groups = new Set();
+const track = (p) => (groups.add(p.pid), p);
+const stopGroup = (pid) => {
+  try { process.kill(-pid, "SIGTERM"); } catch {}
+  setTimeout(() => { try { process.kill(-pid, "SIGKILL"); } catch {} }, 3000).unref();
+};
+process.on("exit", () => { for (const g of groups) try { process.kill(-g, "SIGKILL"); } catch {} });
+for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => process.exit(130));
+
 const run = (args, cwd) => execFileSync("npx", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 for (const pkg of ["ext-b", "ext-a"]) run(["eve", "extension", "build"], `packages/${pkg}`);
 
@@ -13,11 +24,11 @@ console.log(`eve info: ${info.diagnostics.errors} errors, ${info.diagnostics.war
 
 const port = process.env.PORT ?? "3418";
 const baseUrl = `http://127.0.0.1:${port}`;
-const server = spawn("npx", ["eve", "dev", "--no-ui", "--port", port], { stdio: ["ignore", "pipe", "pipe"], detached: true });
+const server = track(spawn("npx", ["eve", "dev", "--no-ui", "--port", port], { stdio: ["ignore", "pipe", "pipe"], detached: true }));
 let log = "";
 server.stdout.on("data", (c) => (log += c));
 server.stderr.on("data", (c) => (log += c));
-const stop = () => { try { process.kill(-server.pid, "SIGTERM"); } catch {} };
+const stop = () => { try { stopGroup(server.pid); } catch {} };
 
 try {
   for (let i = 0; ; i++) {
